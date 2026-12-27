@@ -104,13 +104,16 @@ function renderArena(){
 }
 function playPause(){if(timer){stop()}else{timer=setInterval(()=>{if(step>=59){stop();render();return}step++;render()},700)}render()}
 function stepBy(n){step=Math.max(0,Math.min(59,step+n));render()}
+// Replay scrubbing: update only the order card, the step label and the log highlight in place.
+// A full render() here would destroy the range input mid-drag and break the scrub.
+function scrub(v){step=Math.max(0,Math.min(59,v));const c=$("#card");if(c)c.innerHTML=orderCard(duel,step);const l=$("#stepLabel");if(l)l.textContent=(step+1)+"/60";document.querySelectorAll("#logTable tr[data-i]").forEach(tr=>{tr.style.background=+tr.dataset.i===step?"#24365c":""})}
 function renderReplay(){
  const log=flatLog(duel);
  $("#app").innerHTML=controls(`<button onclick="stepBy(-1)">⏮ Back</button><button onclick="stepBy(1)">Forward ⏭</button>
- <input type="range" min="0" max="59" value="${step}" oninput="step=+this.value;render()"> <span>${step+1}/60</span>`)
- +orderCard(duel,step)
- +`<div class="card"><h3>Full log</h3><table><tr><th>Leg</th><th>#</th><th>Size</th><th>Ceil</th><th>${esc(duel.legs[0].names[0])} / ${esc(duel.legs[0].names[1])} bids (leg1 seats)</th><th>Winner</th><th>Why</th></tr>
- ${log.map((e,i)=>`<tr style="${i===step?"background:#24365c":""}"><td>${e.round}</td><td>${e.idx+1}</td><td>${e.size}</td><td>${e.ceiling}</td><td>${e.bids.join(" vs ")}</td><td>${esc(e.winner||"—")}</td><td>${esc(e.why)}</td></tr>`).join("")}</table></div>`;
+ <input type="range" min="0" max="59" value="${step}" oninput="scrub(+this.value)"> <span id="stepLabel">${step+1}/60</span>`)
+ +`<div id="card">${orderCard(duel,step)}</div>`
+ +`<div class="card"><h3>Full log</h3><table id="logTable"><tr><th>Leg</th><th>#</th><th>Size</th><th>Ceil</th><th>${esc(duel.legs[0].names[0])} / ${esc(duel.legs[0].names[1])} bids (leg1 seats)</th><th>Winner</th><th>Why</th></tr>
+ ${log.map((e,i)=>`<tr data-i="${i}" style="${i===step?"background:#24365c":""}"><td>${e.round}</td><td>${e.idx+1}</td><td>${e.size}</td><td>${e.ceiling}</td><td>${e.bids.join(" vs ")}</td><td>${esc(e.winner||"—")}</td><td>${esc(e.why)}</td></tr>`).join("")}</table></div>`;
 }
 function leaderboard(){
  const names=Object.keys(BOTS).slice(0,4); const T={}; names.forEach(n=>T[n]={n,w:0,d:0,l:0,pts:0,score:0,games:0});
